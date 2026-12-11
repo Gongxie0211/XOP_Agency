@@ -119,6 +119,9 @@ object Store {
     fun isUploaded(ctx: Context, path: String): Boolean =
         prefs(ctx).getStringSet("uploaded", emptySet())!!.contains(path)
 
+    fun uploadedCount(ctx: Context): Int =
+        prefs(ctx).getStringSet("uploaded", emptySet())!!.size
+
     const val SETUP_PREFIX = "CRUX現場カメラ設定"
 
     fun count(ctx: Context, siteId: String, stage: Stage): Int =

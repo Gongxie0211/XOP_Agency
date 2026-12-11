@@ -120,7 +120,8 @@ class MainActivity : AppCompatActivity() {
     private fun refreshStatus() {
         val who = Store.photographer(this).ifBlank { "未設定" }
         val dest = if (UploadWorker.enabled(this)) {
-            if (pendingUploads > 0) "Googleドライブへ送信待ち ${pendingUploads}件" else "Googleドライブへ自動送信：OK"
+            (if (pendingUploads > 0) "Googleドライブへ送信待ち ${pendingUploads}件" else "Googleドライブへ自動送信：OK") +
+                "（送信済み ${Store.uploadedCount(this)}件）"
         } else "自動送信：未設定（設定の文字をコピーしてからアプリを開くと設定されます）" +
             if (pendingUploads > 0) "\n送信待ち ${pendingUploads}件（設定後に自動で送ります）" else ""
         status.text = "撮影者：$who\n$dest"
