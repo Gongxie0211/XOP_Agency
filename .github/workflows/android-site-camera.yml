@@ -7,6 +7,9 @@ on:
       - ".github/workflows/android-site-camera.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -45,3 +48,10 @@ jobs:
         with:
           name: CRUX-site-camera-apk
           path: out/*.apk
+      - name: リリースに置く（ダウンロード用）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "site-camera-${GITHUB_RUN_NUMBER}" out/*.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "CRUX現場カメラ 試作 ${GITHUB_RUN_NUMBER}" --notes "ブランチ ${GITHUB_REF_NAME} から自動ビルド"
