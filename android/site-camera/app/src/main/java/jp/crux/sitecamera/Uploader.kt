@@ -44,7 +44,7 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
 
         try {
             val ok = post(url, body)
-            if (ok) Result.success() else if (runAttemptCount < 20) Result.retry() else Result.failure()
+            if (ok) { Store.markUploaded(applicationContext, file.absolutePath); Result.success() } else if (runAttemptCount < 20) Result.retry() else Result.failure()
         } catch (e: Exception) {
             if (runAttemptCount < 20) Result.retry() else Result.failure()
         }
@@ -88,6 +88,22 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         const val TAG = "upload"
 
         fun enabled(ctx: Context) = Store.uploadUrl(ctx).isNotBlank()
+
+        /**
+         * 送信先を設定した直後に呼ぶ。待ち状態の送信を取り消し、まだ送れていないファイルを
+         * すぐに送り直す（設定前に撮った写真が何時間も待たされないように）。
+         */
+        fun resendAll(ctx: Context) {
+            WorkManager.getInstance(ctx).cancelAllWorkByTag(TAG)
+            val root = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES) ?: return
+            root.walkTopDown().filter { it.isFile }.forEach { f ->
+                if (Store.isUploaded(ctx, f.absolutePath)) return@forEach
+                val rel = f.parentFile!!.relativeTo(root).invariantSeparatorsPath
+                val folders = rel.split("/").filter { it.isNotBlank() }
+                val mime = if (f.name.endsWith(".txt")) "text/plain" else "image/jpeg"
+                enqueue(ctx, f, folders, mime)
+            }
+        }
 
         /** 設定前に撮った写真も、設定後にまとめて送れるよう、常に予約しておく。 */
         fun enqueue(ctx: Context, file: File, folders: List<String>, mime: String = "image/jpeg") {

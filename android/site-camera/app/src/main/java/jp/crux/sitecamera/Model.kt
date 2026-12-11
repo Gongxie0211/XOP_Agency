@@ -100,6 +100,15 @@ object Store {
         return true
     }
 
+    fun markUploaded(ctx: Context, path: String) {
+        val set = prefs(ctx).getStringSet("uploaded", emptySet())!!.toMutableSet()
+        set.add(path)
+        prefs(ctx).edit().putStringSet("uploaded", set).apply()
+    }
+
+    fun isUploaded(ctx: Context, path: String): Boolean =
+        prefs(ctx).getStringSet("uploaded", emptySet())!!.contains(path)
+
     const val SETUP_PREFIX = "CRUX現場カメラ設定"
 
     fun count(ctx: Context, siteId: String, stage: Stage): Int =

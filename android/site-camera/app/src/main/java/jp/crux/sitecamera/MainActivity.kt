@@ -88,6 +88,7 @@ class MainActivity : AppCompatActivity() {
             val text = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: return
             if (Store.applySetupText(this, text)) {
                 Toast.makeText(this, "Googleドライブへの自動送信を設定しました", Toast.LENGTH_LONG).show()
+                UploadWorker.resendAll(this)
                 refreshStatus()
             }
         } catch (_: Exception) {
