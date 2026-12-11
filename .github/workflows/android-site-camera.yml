@@ -1,0 +1,45 @@
+name: CRUX現場カメラ（Android）ビルド
+
+on:
+  push:
+    paths:
+      - "android/site-camera/**"
+      - ".github/workflows/android-site-camera.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: 署名鍵を用意
+        env:
+          KEYSTORE_B64: ${{ secrets.CRUX_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/crux.jks"
+            echo "CRUX_KEYSTORE_PATH=$RUNNER_TEMP/crux.jks" >> "$GITHUB_ENV"
+          fi
+      - name: APKを作る
+        working-directory: android/site-camera
+        env:
+          CRUX_KEYSTORE_PASSWORD: ${{ secrets.CRUX_KEYSTORE_PASSWORD }}
+          CRUX_UPLOAD_URL: ${{ secrets.CRUX_UPLOAD_URL }}
+          CRUX_UPLOAD_KEY: ${{ secrets.CRUX_UPLOAD_KEY }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: 名前を付ける
+        run: |
+          mkdir -p out
+          cp android/site-camera/app/build/outputs/apk/release/app-release.apk "out/CRUX-site-camera-${GITHUB_RUN_NUMBER}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CRUX-site-camera-apk
+          path: out/*.apk
