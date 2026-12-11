@@ -17,6 +17,7 @@ object Stamper {
         photographer: String,
         address: String,
         coords: String,
+        weather: String = "",
     ): Bitmap {
         val w = src.width
         val base = minOf(src.width, src.height).toFloat()
@@ -29,7 +30,7 @@ object Stamper {
             "現場：$siteName" + if (photographer.isNotBlank()) "　撮影：$photographer" else "",
             "住所：" + address.ifBlank { "（取得できませんでした）" },
             coords,
-        )
+        ) + if (weather.isNotBlank()) listOf("天気：$weather") else emptyList()
         val bandH = (pad * 2 + big + gap + lines.size * (normal + gap)).toInt()
 
         val out = Bitmap.createBitmap(w, src.height + bandH, Bitmap.Config.ARGB_8888)

@@ -42,6 +42,7 @@ class CameraActivity : AppCompatActivity() {
     private lateinit var shutter: ImageButton
     private var imageCapture: ImageCapture? = null
     private var locator: Locator? = null
+    private lateinit var weather: Weather
     private var stage = Stage.BEFORE
     private val worker = Executors.newSingleThreadExecutor()
     private val sessionShots = mutableListOf<Pair<Stage, Uri>>()
@@ -90,6 +91,7 @@ class CameraActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnLine).setOnClickListener { shareToLine() }
         thumb.setOnClickListener { sessionShots.lastOrNull()?.let { openPhoto(it.second) } }
 
+        weather = Weather(this) { locator?.let { updateLocation(it) } }
         locator = Locator(this) { l -> updateLocation(l) }.also { it.start() }
         startCamera()
         updateCounts()
@@ -101,7 +103,9 @@ class CameraActivity : AppCompatActivity() {
 
     private fun updateLocation(l: Locator) {
         val acc = l.location?.let { "（誤差 約${it.accuracy.toInt()}m）" } ?: ""
-        addressView.text = (l.address.ifBlank { "位置を取得中…" }) + acc
+        l.location?.let { weather.update(it.latitude, it.longitude) }
+        val w = weather.text.let { if (it.isBlank()) "" else "\n$it" }
+        addressView.text = (l.address.ifBlank { "位置を取得中…" }) + acc + w
     }
 
     private fun updateCounts() {
@@ -144,12 +148,13 @@ class CameraActivity : AppCompatActivity() {
         val st = stage
         val loc = locator?.location
         val address = locator?.address.orEmpty()
+        val wx = weather.text
         ic.takePicture(worker, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 try {
                     val bmp = rotate(image.toBitmap(), image.imageInfo.rotationDegrees)
                     image.close()
-                    process(bmp, st, takenAt, loc, address)
+                    process(bmp, st, takenAt, loc, address, wx)
                 } catch (e: Exception) {
                     image.close()
                     ui { done(); Toast.makeText(this@CameraActivity, "保存に失敗：${e.message}", Toast.LENGTH_LONG).show() }
@@ -162,7 +167,7 @@ class CameraActivity : AppCompatActivity() {
         })
     }
 
-    private fun process(bmp: Bitmap, st: Stage, takenAt: Date, loc: android.location.Location?, address: String) {
+    private fun process(bmp: Bitmap, st: Stage, takenAt: Date, loc: android.location.Location?, address: String, wx: String) {
         val n = Store.increment(this, site.id, st)
         val stampTime = SimpleDateFormat("yyyy/MM/dd(E) HH:mm:ss", Locale.JAPAN).format(takenAt)
         val fileTime = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.JAPAN).format(takenAt)
@@ -171,13 +176,13 @@ class CameraActivity : AppCompatActivity() {
         else "位置情報なし"
         val who = Store.photographer(this)
         val base = String.format(Locale.US, "%s_%s_%02d_%s", site.name, st.label, n, fileTime)
-        val desc = "${site.name} ${st.label} $stampTime $address"
+        val desc = "${site.name} ${st.label} $stampTime $address $wx".trim()
 
         // 1) 元の写真（文字なし・Web用の素材）
         val orig = PhotoSaver.save(this, bmp, site.name, "${st.folder}/元画像", "${base}_元.jpg",
             takenAt, loc, desc, toGallery = false)
         // 2) 日時・住所入りの写真（記録・証拠用）
-        val stamped = Stamper.stamp(bmp, stampTime, st, site.name, who, address, coords)
+        val stamped = Stamper.stamp(bmp, stampTime, st, site.name, who, address, coords, wx)
         bmp.recycle()
         val rec = PhotoSaver.save(this, stamped, site.name, st.folder, "$base.jpg",
             takenAt, loc, desc, toGallery = true)
