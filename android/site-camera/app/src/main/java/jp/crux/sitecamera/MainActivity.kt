@@ -72,6 +72,9 @@ class MainActivity : AppCompatActivity() {
         } else startLocator()
 
         if (Store.photographer(this).isBlank()) nameDialog()
+
+        // 待たされている送信（設定前の写真・失敗のやり直し待ち）を、開いたときにすぐ送り直す
+        if (UploadWorker.enabled(this)) UploadWorker.resendAll(this)
     }
 
     override fun onResume() {
@@ -124,7 +127,8 @@ class MainActivity : AppCompatActivity() {
                 "（送信済み ${Store.uploadedCount(this)}件）"
         } else "自動送信：未設定（設定の文字をコピーしてからアプリを開くと設定されます）" +
             if (pendingUploads > 0) "\n送信待ち ${pendingUploads}件（設定後に自動で送ります）" else ""
-        status.text = "撮影者：$who\n$dest"
+        val err = Store.lastUploadError(this).let { if (it.isBlank()) "" else "\n最後の送信失敗：$it" }
+        status.text = "撮影者：$who\n$dest$err"
     }
 
     private fun nameDialog() {

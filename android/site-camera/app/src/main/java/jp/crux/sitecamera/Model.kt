@@ -122,6 +122,11 @@ object Store {
     fun uploadedCount(ctx: Context): Int =
         prefs(ctx).getStringSet("uploaded", emptySet())!!.size
 
+    fun setLastUploadResult(ctx: Context, error: String) =
+        prefs(ctx).edit().putString("lastUploadError", error).apply()
+
+    fun lastUploadError(ctx: Context): String = prefs(ctx).getString("lastUploadError", "") ?: ""
+
     const val SETUP_PREFIX = "CRUX現場カメラ設定"
 
     fun count(ctx: Context, siteId: String, stage: Stage): Int =

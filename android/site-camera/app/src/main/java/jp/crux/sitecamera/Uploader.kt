@@ -44,11 +44,15 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
 
         try {
             val ok = post(url, body)
+            Store.setLastUploadResult(applicationContext, if (ok) "" else lastError)
             if (ok) { Store.markUploaded(applicationContext, file.absolutePath); Result.success() } else if (runAttemptCount < 20) Result.retry() else Result.failure()
         } catch (e: Exception) {
+            Store.setLastUploadResult(applicationContext, "通信エラー：${e.javaClass.simpleName} ${e.message ?: ""}")
             if (runAttemptCount < 20) Result.retry() else Result.failure()
         }
     }
+
+    private var lastError = ""
 
     /** Apps Script は POST の後に 302 で結果ページへ飛ばすので、自分で追いかける。 */
     private fun post(url: String, body: String): Boolean {
@@ -64,19 +68,26 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         val code = conn.responseCode
         val text: String = when (code) {
             in 300..399 -> {
-                val loc = conn.getHeaderField("Location") ?: return false
+                val loc = conn.getHeaderField("Location") ?: run { lastError = "転送先なし($code)"; return false }
                 conn.disconnect()
+                if (loc.contains("accounts.google.com")) {
+                    lastError = "受け口がログインを求めています（公開設定を「全員」に）"; return false
+                }
                 val c2 = URL(loc).openConnection() as HttpURLConnection
                 c2.readTimeout = 60_000
-                if (c2.responseCode != 200) return false
+                if (c2.responseCode != 200) { lastError = "結果の取得に失敗(${c2.responseCode})"; return false }
                 c2.inputStream.bufferedReader().use { it.readText() }
             }
             200 -> conn.inputStream.bufferedReader().use { it.readText() }
-            else -> return false
+            else -> { lastError = "受け口の応答 $code"; return false }
         }
         return try {
-            JSONObject(text).optBoolean("ok", false)
+            val o = JSONObject(text)
+            val ok = o.optBoolean("ok", false)
+            if (!ok) lastError = "受け口のエラー：" + o.optString("error")
+            ok
         } catch (_: Exception) {
+            lastError = "受け口の応答が読めません：" + text.take(80).replace("\n", " ")
             false
         }
     }
