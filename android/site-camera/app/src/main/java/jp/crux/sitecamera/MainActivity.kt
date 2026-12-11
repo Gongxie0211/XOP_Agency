@@ -79,6 +79,21 @@ class MainActivity : AppCompatActivity() {
         refresh()
     }
 
+    /** LINEでもらった「CRUX現場カメラ設定 …」をコピーしてから開くと、送信先が自動で設定される。 */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+        try {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val text = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: return
+            if (Store.applySetupText(this, text)) {
+                Toast.makeText(this, "Googleドライブへの自動送信を設定しました", Toast.LENGTH_LONG).show()
+                refreshStatus()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onDestroy() {
         locator?.stop()
         super.onDestroy()
@@ -103,9 +118,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshStatus() {
         val who = Store.photographer(this).ifBlank { "未設定" }
-        val dest = if (UploadWorker.enabled()) {
+        val dest = if (UploadWorker.enabled(this)) {
             if (pendingUploads > 0) "Googleドライブへ送信待ち ${pendingUploads}件" else "Googleドライブへ自動送信：OK"
-        } else "自動送信：未設定（LINEで送るボタンを使ってください）"
+        } else "自動送信：未設定（設定の文字をコピーしてからアプリを開くと設定されます）" +
+            if (pendingUploads > 0) "\n送信待ち ${pendingUploads}件（設定後に自動で送ります）" else ""
         status.text = "撮影者：$who\n$dest"
     }
 

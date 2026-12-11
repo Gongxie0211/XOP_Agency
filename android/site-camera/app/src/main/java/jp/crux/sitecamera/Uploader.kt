@@ -26,8 +26,8 @@ import java.util.concurrent.TimeUnit
 class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val url = BuildConfig.UPLOAD_URL
-        if (url.isBlank()) return@withContext Result.success()
+        val url = Store.uploadUrl(applicationContext)
+        if (url.isBlank()) return@withContext Result.retry()
         val path = inputData.getString(KEY_FILE) ?: return@withContext Result.failure()
         val folders = inputData.getStringArray(KEY_FOLDERS) ?: emptyArray()
         val mime = inputData.getString(KEY_MIME) ?: "image/jpeg"
@@ -35,7 +35,7 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         if (!file.exists()) return@withContext Result.failure()
 
         val body = JSONObject()
-            .put("key", BuildConfig.UPLOAD_KEY)
+            .put("key", Store.uploadKey(applicationContext))
             .put("folders", JSONArray(folders.toList()))
             .put("name", file.name)
             .put("mimeType", mime)
@@ -87,10 +87,10 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         const val KEY_MIME = "mime"
         const val TAG = "upload"
 
-        fun enabled() = BuildConfig.UPLOAD_URL.isNotBlank()
+        fun enabled(ctx: Context) = Store.uploadUrl(ctx).isNotBlank()
 
+        /** 設定前に撮った写真も、設定後にまとめて送れるよう、常に予約しておく。 */
         fun enqueue(ctx: Context, file: File, folders: List<String>, mime: String = "image/jpeg") {
-            if (!enabled()) return
             val req = OneTimeWorkRequestBuilder<UploadWorker>()
                 .setInputData(workDataOf(
                     KEY_FILE to file.absolutePath,

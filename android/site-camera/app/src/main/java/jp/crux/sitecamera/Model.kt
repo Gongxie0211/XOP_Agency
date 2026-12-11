@@ -76,6 +76,32 @@ object Store {
     fun setPhotographer(ctx: Context, name: String) =
         prefs(ctx).edit().putString("photographer", name).apply()
 
+    /** 送信先（Apps Script のURL）と合言葉。ビルド時の値がなければ、貼り付けた設定を使う。 */
+    fun uploadUrl(ctx: Context): String =
+        BuildConfig.UPLOAD_URL.ifBlank { prefs(ctx).getString("uploadUrl", "") ?: "" }
+
+    fun uploadKey(ctx: Context): String =
+        BuildConfig.UPLOAD_KEY.ifBlank { prefs(ctx).getString("uploadKey", "") ?: "" }
+
+    fun setUpload(ctx: Context, url: String, key: String) =
+        prefs(ctx).edit().putString("uploadUrl", url).putString("uploadKey", key).apply()
+
+    /**
+     * 「CRUX現場カメラ設定」で始まる文字（LINEで配る）から送信先を読み取る。
+     * 形式: CRUX現場カメラ設定 <URL> <合言葉>
+     */
+    fun applySetupText(ctx: Context, text: String): Boolean {
+        val t = text.trim()
+        if (!t.startsWith(SETUP_PREFIX)) return false
+        val parts = t.removePrefix(SETUP_PREFIX).trim().split(Regex("\\s+"))
+        if (parts.size < 2 || !parts[0].startsWith("https://")) return false
+        if (parts[0] == uploadUrl(ctx) && parts[1] == uploadKey(ctx)) return false
+        setUpload(ctx, parts[0], parts[1])
+        return true
+    }
+
+    const val SETUP_PREFIX = "CRUX現場カメラ設定"
+
     fun count(ctx: Context, siteId: String, stage: Stage): Int =
         prefs(ctx).getInt("count_${siteId}_${stage.name}", 0)
 
