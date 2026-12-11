@@ -92,6 +92,16 @@ object Store {
      */
     fun applySetupText(ctx: Context, text: String): Boolean {
         val t = text.trim()
+        // リンク1つの形式：https://script.google.com/macros/s/…/exec?k=合言葉
+        // （LINEではリンクを長押し→コピーで、この形のまま取れる）
+        Regex("https://script\\.google\\.com/macros/s/[A-Za-z0-9_-]+/exec\\?k=([A-Za-z0-9_-]+)")
+            .find(t)?.let { m ->
+                val url = m.value.substringBefore("?")
+                val key = m.groupValues[1]
+                if (url == uploadUrl(ctx) && key == uploadKey(ctx)) return false
+                setUpload(ctx, url, key)
+                return true
+            }
         if (!t.startsWith(SETUP_PREFIX)) return false
         val parts = t.removePrefix(SETUP_PREFIX).trim().split(Regex("\\s+"))
         if (parts.size < 2 || !parts[0].startsWith("https://")) return false
