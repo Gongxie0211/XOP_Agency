@@ -63,11 +63,23 @@
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:layout_weight="1"
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:text="施工前"
                 android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/stDuring"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:text="施工中"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/stAfter"
@@ -75,11 +87,11 @@
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:layout_weight="1"
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:text="施工後"
                 android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/stM1"
@@ -87,11 +99,11 @@
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:layout_weight="1"
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:text="1か月後"
                 android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/stM3"
@@ -99,11 +111,11 @@
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:layout_weight="1"
-                android:paddingStart="2dp"
-                android:paddingEnd="2dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 android:text="3か月後"
                 android:textColor="#FFFFFF"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <LinearLayout

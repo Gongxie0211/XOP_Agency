@@ -7,9 +7,10 @@ import org.json.JSONObject
 /** 撮影の段階。folder は保存先フォルダ名（並び順のため番号付き）。 */
 enum class Stage(val label: String, val folder: String, val color: Int) {
     BEFORE("施工前", "01_施工前", 0xFFE65100.toInt()),
-    AFTER("施工後", "02_施工後", 0xFF1565C0.toInt()),
-    MONTH1("1か月後", "03_1か月後", 0xFF2E7D32.toInt()),
-    MONTH3("3か月後", "04_3か月後", 0xFF6A1B9A.toInt());
+    DURING("施工中", "02_施工中", 0xFF00838F.toInt()),
+    AFTER("施工後", "03_施工後", 0xFF1565C0.toInt()),
+    MONTH1("1か月後", "04_1か月後", 0xFF2E7D32.toInt()),
+    MONTH3("3か月後", "05_3か月後", 0xFF6A1B9A.toInt());
 }
 
 data class Site(

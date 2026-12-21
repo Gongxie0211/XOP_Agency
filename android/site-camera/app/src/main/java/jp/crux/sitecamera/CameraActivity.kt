@@ -78,7 +78,7 @@ class CameraActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.siteName).text = site.name
 
         val group = findViewById<MaterialButtonToggleGroup>(R.id.stageGroup)
-        val ids = mapOf(R.id.stBefore to Stage.BEFORE, R.id.stAfter to Stage.AFTER,
+        val ids = mapOf(R.id.stBefore to Stage.BEFORE, R.id.stDuring to Stage.DURING, R.id.stAfter to Stage.AFTER,
             R.id.stM1 to Stage.MONTH1, R.id.stM3 to Stage.MONTH3)
         // 最初に選ぶ段階：施工前がまだなら施工前、あれば施工後
         stage = if (Store.count(this, site.id, Stage.BEFORE) == 0) Stage.BEFORE else Stage.AFTER
