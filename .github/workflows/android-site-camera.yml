@@ -39,19 +39,20 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
-          gradle assembleRelease --no-daemon --stacktrace
+          gradle assembleRelease bundleRelease --no-daemon --stacktrace
       - name: 名前を付ける
         run: |
           mkdir -p out
           cp android/site-camera/app/build/outputs/apk/release/app-release.apk "out/CRUX-site-camera-${GITHUB_RUN_NUMBER}.apk"
+          cp android/site-camera/app/build/outputs/bundle/release/app-release.aab "out/CRUX-site-camera-${GITHUB_RUN_NUMBER}.aab"
       - uses: actions/upload-artifact@v4
         with:
           name: CRUX-site-camera-apk
-          path: out/*.apk
+          path: out/*
       - name: リリースに置く（ダウンロード用）
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "site-camera-${GITHUB_RUN_NUMBER}" out/*.apk \
+          gh release create "site-camera-${GITHUB_RUN_NUMBER}" out/*.apk out/*.aab \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "CRUX現場カメラ 試作 ${GITHUB_RUN_NUMBER}" --notes "ブランチ ${GITHUB_REF_NAME} から自動ビルド"
