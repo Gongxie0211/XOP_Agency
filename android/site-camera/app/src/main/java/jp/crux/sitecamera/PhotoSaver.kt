@@ -11,12 +11,19 @@ import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /** 写真をアプリ内に保存（送信用）し、スマホのギャラリーにもコピーする。 */
 object PhotoSaver {
+    const val TMP = ".tmp"
+
+    /** 写真の保存先の空き容量（MB） */
+    fun freeMb(ctx: Context): Long =
+        (ctx.getExternalFilesDir(Environment.DIRECTORY_PICTURES)?.usableSpace ?: 0L) / 1_000_000L
+
     data class Saved(val file: File, val galleryUri: Uri?)
 
     fun siteDir(ctx: Context, siteName: String): File =
@@ -35,8 +42,18 @@ object PhotoSaver {
     ): Saved {
         val dir = File(siteDir(ctx, siteName), subFolder).apply { mkdirs() }
         val file = File(dir, fileName)
-        FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        writeExif(file, takenAt, loc, description)
+        // 途中で切れた写真を「保存済み」にしないよう、書き終えてから正しい名前に変える
+        val tmp = File(dir, "$fileName$TMP")
+        try {
+            val ok = FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            if (!ok) throw IOException("書き込めません")
+            writeExif(tmp, takenAt, loc, description)
+            if (!tmp.renameTo(file)) throw IOException("書き込めません")
+        } catch (e: IOException) {
+            tmp.delete()
+            if (freeMb(ctx) < 50) throw IOException("スマホの空き容量が足りません")
+            throw e
+        }
         val uri = if (toGallery) copyToGallery(ctx, file, "$siteName/$subFolder") else null
         return Saved(file, uri)
     }

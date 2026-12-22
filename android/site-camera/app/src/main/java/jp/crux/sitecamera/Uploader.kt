@@ -1,12 +1,15 @@
 package jp.crux.sitecamera
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Base64
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -17,6 +20,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
@@ -33,6 +37,7 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         val mime = inputData.getString(KEY_MIME) ?: "image/jpeg"
         val file = File(path)
         if (!file.exists()) return@withContext Result.failure()
+        if (Store.isUploaded(applicationContext, file.absolutePath)) return@withContext Result.success()
 
         val body = JSONObject()
             .put("key", Store.uploadKey(applicationContext))
@@ -45,10 +50,10 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         try {
             val ok = post(url, body)
             Store.setLastUploadResult(applicationContext, if (ok) "" else lastError)
-            if (ok) { Store.markUploaded(applicationContext, file.absolutePath); Result.success() } else if (runAttemptCount < 20) Result.retry() else Result.failure()
+            if (ok) { Store.markUploaded(applicationContext, file.absolutePath); Result.success() } else Result.retry()
         } catch (e: Exception) {
             Store.setLastUploadResult(applicationContext, "通信エラー：${e.javaClass.simpleName} ${e.message ?: ""}")
-            if (runAttemptCount < 20) Result.retry() else Result.failure()
+            Result.retry()
         }
     }
 
@@ -100,21 +105,37 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
 
         fun enabled(ctx: Context) = Store.uploadUrl(ctx).isNotBlank()
 
+        private val resender = Executors.newSingleThreadExecutor()
+        @Volatile private var resentAt = 0L
+
         /**
-         * 送信先を設定した直後に呼ぶ。待ち状態の送信を取り消し、まだ送れていないファイルを
-         * すぐに送り直す（設定前に撮った写真が何時間も待たされないように）。
+         * まだ送れていないファイルを、やり直しの待ち時間を飛ばしてすぐ送り直す。
+         * アプリを開くたびに呼ぶ。送信の途中のものには触らない。
          */
-        fun resendAll(ctx: Context) {
-            WorkManager.getInstance(ctx).cancelAllWorkByTag(TAG)
-            val root = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES) ?: return
-            root.walkTopDown().filter { it.isFile }.forEach { f ->
-                if (Store.isUploaded(ctx, f.absolutePath)) return@forEach
-                val rel = f.parentFile!!.relativeTo(root).invariantSeparatorsPath
-                val folders = rel.split("/").filter { it.isNotBlank() }
-                val mime = if (f.name.endsWith(".txt")) "text/plain" else "image/jpeg"
-                enqueue(ctx, f, folders, mime)
+        fun resendAll(context: Context, force: Boolean = false) {
+            val ctx = context.applicationContext
+            val now = SystemClock.elapsedRealtime()
+            if (!force && resentAt != 0L && now - resentAt < 30_000L) return
+            resentAt = now
+            resender.execute {
+                val wm = WorkManager.getInstance(ctx)
+                // v0.1.13 までの、名前のない送信予約を片付ける
+                if (Store.once(ctx, "uniqueWork")) wm.cancelAllWorkByTag(TAG).result.get()
+                val root = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES) ?: return@execute
+                root.walkTopDown().filter { it.isFile && !it.name.endsWith(PhotoSaver.TMP) }.forEach { f ->
+                    if (Store.isUploaded(ctx, f.absolutePath)) return@forEach
+                    val running = wm.getWorkInfosForUniqueWork(workName(f)).get()
+                        .any { it.state == WorkInfo.State.RUNNING }
+                    if (running) return@forEach
+                    val rel = f.parentFile!!.relativeTo(root).invariantSeparatorsPath
+                    val folders = rel.split("/").filter { it.isNotBlank() }
+                    val mime = if (f.name.endsWith(".txt")) "text/plain" else "image/jpeg"
+                    enqueue(ctx, f, folders, mime)
+                }
             }
         }
+
+        private fun workName(f: File) = "upload:" + f.absolutePath
 
         /** 設定前に撮った写真も、設定後にまとめて送れるよう、常に予約しておく。 */
         fun enqueue(ctx: Context, file: File, folders: List<String>, mime: String = "image/jpeg") {
@@ -128,7 +149,7 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .addTag(TAG)
                 .build()
-            WorkManager.getInstance(ctx).enqueue(req)
+            WorkManager.getInstance(ctx).enqueueUniqueWork(workName(file), ExistingWorkPolicy.REPLACE, req)
         }
     }
 }

@@ -2,6 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:id="@+id/root"
+    android:clipToPadding="false"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -19,8 +21,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:textSize="14sp"
-        android:textColor="#444444" />
+        android:textSize="16sp"
+        android:textColor="#222222" />
+
+    <TextView
+        android:id="@+id/upload"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -51,7 +61,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="現場をタップすると撮影します"
-        android:textSize="14sp" />
+        android:textColor="#222222"
+        android:textSize="16sp" />
 
     <ListView
         android:id="@+id/siteList"
