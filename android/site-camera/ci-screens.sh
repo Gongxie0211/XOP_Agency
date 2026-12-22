@@ -4,6 +4,9 @@
 set -x
 P=jp.crux.sitecamera
 OUT=${1:-out-screens}; mkdir -p "$OUT"
+# 起動の途中だと許可の設定が消えるので、ホーム画面が出るまで待つ
+for i in $(seq 60); do adb shell dumpsys window | grep -q "mCurrentFocus.*[Ll]auncher" && break; sleep 3; done
+sleep 10
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb root; sleep 3; adb wait-for-device
 adb shell settings put secure location_mode 3
@@ -22,14 +25,14 @@ U=$(adb shell stat -c %u /data/data/$P | tr -d '\r'); adb shell chown -R "$U:$U"
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 tap() { # 画面の文字や名前から場所を探して押す
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null
-  read -r X Y < <(python3 - "$1" <<'PY'
+  X=; Y=; read -r X Y < <(python3 - "$1" <<'PY'
 import re,sys
 for n in re.findall(r'<node [^>]*>', open('/tmp/ui.xml',encoding='utf-8').read()):
     if f'/{sys.argv[1]}"' in n:
         a,b,c,d=map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups()); print((a+c)//2,(b+d)//2); break
 PY
 )
-  adb shell input tap "$X" "$Y"
+  if [ -z "$X" ]; then echo "見つからない: $1"; shot "error_$1"; else adb shell input tap "$X" "$Y"; fi
 }
 adb logcat -c
 adb shell am start -n $P/.MainActivity; sleep 8; shot 1_main
