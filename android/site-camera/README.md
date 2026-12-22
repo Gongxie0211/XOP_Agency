@@ -23,3 +23,15 @@
 GitHub Actions がAPKを作り、リリース（site-camera-番号）に置きます。
 署名鍵はシークレット `CRUX_KEYSTORE_B64` / `CRUX_KEYSTORE_PASSWORD`。未設定だと毎回違う鍵になり、
 更新時にアンインストールが必要です。
+
+## 天気マーク
+気象庁アメダスの `map/{時刻}.json` から判定する（`WeatherJudge.kt`、テストあり）。近くの雨量計→雨・雪、
+昼は日照計→晴れ・くもり、夜は気象台の天気（毎正時）を使う。決められないときはマークを出さない。
+
+## CI
+`build` で単体テスト・署名したAPKとAABを作り、`screens` で仮想のスマホを動かして（`ci-screens.sh`、送信先なし）
+画面の写しと出来上がった写真を同じリリースの `screens-N.tgz` に置く。
+
+## Google Play に出すとき
+Play App Signing では「自分の鍵を使う」を選び、CRUXの鍵を登録する。Googleに新しい鍵を作らせると、
+APKで入れた人は一度アプリを消さないと更新できず、まだ送っていない写真が消える。
