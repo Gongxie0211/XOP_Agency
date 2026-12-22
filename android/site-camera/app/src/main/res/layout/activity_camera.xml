@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/siteName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/address"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="3"
+                android:minLines="2"
+                android:text="位置を取得中…"
+                android:textColor="#FFD54F"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/weatherText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:textColor="#DDDDDD"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/weatherBox"
+            android:layout_width="64dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/weatherIcon"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/weatherLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.camera.view.PreviewView
+            android:id="@+id/preview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:scaleType="fitCenter" />
+
+        <ImageView
+            android:id="@+id/overlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0.45"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/flash"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0"
+            android:background="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/stageChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="8dp"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="4dp"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="4dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTorch"
+                style="@style/ToolButton"
+                android:contentDescription="ライトをつける・消す"
+                android:text="ライト" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnZoom"
+                style="@style/ToolButton"
+                android:contentDescription="ズームを変える"
+                android:text="1倍" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOverlay"
+                style="@style/ToolButton"
+                android:contentDescription="施工前の写真をうすく重ねて角度を合わせる"
+                android:text="前の写真" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/stageGroup"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_marginHorizontal="4dp"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/stBefore"
+            style="@style/StageButton"
+            android:text="施工前" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/stDuring"
+            style="@style/StageButton"
+            android:text="施工中" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/stAfter"
+            style="@style/StageButton"
+            android:text="施工後" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/stM1"
+            style="@style/StageButton"
+            android:text="1か月\n後" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/stM3"
+            style="@style/StageButton"
+            android:text="3か月\n後" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/thumb"
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:background="#333333"
+                android:contentDescription="最後に撮った写真を見る"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+
+        <ImageButton
+            android:id="@+id/shutter"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:background="@drawable/shutter"
+            android:contentDescription="撮影" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLine"
+                android:layout_width="96dp"
+                android:layout_height="68dp"
+                android:layout_gravity="end"
+                android:paddingHorizontal="4dp"
+                android:text="LINEで\n送る"
+                android:textColor="#000000"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:backgroundTint="#06C755" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>
